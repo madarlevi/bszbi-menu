@@ -1,0 +1,5 @@
+.env
+ref/
+__pycache__/
+*.pyc
+sync.log
