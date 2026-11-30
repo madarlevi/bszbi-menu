@@ -24,6 +24,15 @@ If everything is already correct it sends nothing, so it is safe to run as often
 ```sh
 git clone https://github.com/madarlevi/bszbi-menu.git
 cd bszbi-menu
+```
+
+With [uv](https://docs.astral.sh/uv/) (recommended), nothing else to install: `uv run` creates the environment and
+fetches the dependency (`pdfplumber`) on first use. The dependencies are declared both in `pyproject.toml` and as
+inline script metadata at the top of `bszbi_menu.py`. To create a persistent `.venv` up front, run `uv sync`.
+
+With pip:
+
+```sh
 pip install -r requirements.txt
 ```
 
@@ -43,10 +52,12 @@ Copy `.env.example` to `.env` (next to `bszbi_menu.py`) and fill it in. Real env
 ## Run
 
 ```sh
-python bszbi_menu.py                 # sync
-python bszbi_menu.py --dry-run -v    # parse and compare only, print every meal, send nothing
-python bszbi_menu.py --pdf my.pdf    # use a local file or another URL instead
+uv run bszbi_menu.py                 # sync
+uv run bszbi_menu.py --dry-run -v    # parse and compare only, print every meal, send nothing
+uv run bszbi_menu.py --pdf my.pdf    # use a local file or another URL instead
 ```
+
+Without uv, use `python bszbi_menu.py ...` (after `pip install -r requirements.txt`) instead.
 
 Example output:
 
@@ -68,14 +79,17 @@ read-back check failed), `2` nothing could be parsed from the PDF.
 Windows (Task Scheduler, every hour):
 
 ```powershell
-schtasks /Create /SC HOURLY /TN "bszbi-menu" /TR "python C:\path\to\bszbi-menu\bszbi_menu.py"
+schtasks /Create /SC HOURLY /TN "bszbi-menu" /TR "uv run C:\path\to\bszbi-menu\bszbi_menu.py"
 ```
 
 Linux/macOS (cron):
 
 ```
-0 * * * *  cd /path/to/bszbi-menu && python3 bszbi_menu.py >> sync.log 2>&1
+0 * * * *  cd /path/to/bszbi-menu && uv run bszbi_menu.py >> sync.log 2>&1
 ```
+
+Task Scheduler and cron often have a minimal `PATH`; if `uv` is not found, use its full path (`where uv` / `which uv`).
+With pip, replace `uv run` with `python` / `python3`.
 
 ## How the PDF is mapped to the API
 

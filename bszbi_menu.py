@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pdfplumber>=0.11"]
+# ///
 """Sync the BSZBI weekly menu PDF to a KoliKaja server.
 
 On every start it:
@@ -15,7 +19,7 @@ Configuration (environment variables, or a `.env` file next to this script):
   PERIOD_MAP             PDF column -> API period, default
                          "Reggeli=breakfast,Tízórai=breakfast,Ebéd=lunch,Uzsonna=dinner,Vacsora=dinner"
 
-Usage: python bszbi_menu.py [--dry-run] [--pdf FILE_OR_URL] [-v]
+Usage: uv run bszbi_menu.py   (or: python bszbi_menu.py) [--dry-run] [--pdf FILE_OR_URL] [-v]
 """
 from __future__ import annotations
 
