@@ -47,6 +47,7 @@ Copy `.env.example` to `.env` (next to `bszbi_menu.py`) and fill it in. Real env
 | `KOLIKAJA_API_KEY` | yes | | `kk_…` key with `menus:write`. Keep it secret; `.env` is git-ignored. |
 | `BSZBI_PDF_URL` | no | the school's URL | PDF to read |
 | `MENU_STATUS` | no | `published` | `draft` makes the menus visible to moderators/admins only (good for a first test) |
+| `COMBINE_COLUMNS` | no | `Reggeli` | PDF columns sent as **one** meal each (dishes joined with `, `, allergens united). Empty = every dish separate |
 | `PERIOD_MAP` | no | see below | Which API meal period each PDF column goes to |
 
 ## Run
@@ -124,6 +125,8 @@ Because the PDF column is stored as the meal category, snacks remain distinguish
 | 7 | `milk` | 14 | `lupin` |
 
 A dish with no numbers is sent as `allergens: []` ("declared free of the 14 groups"), because the kitchen's PDF lists allergens wherever they apply. An unknown number aborts the run instead of guessing.
+
+**Combined columns.** By default the breakfast column is sent as a single meal, e.g. `Szalámi csemege, Zsemle, Uborka, Minimargarin, Tej`, with the union of the allergens, so it can be rated and sold as one item instead of five. Set `COMBINE_COLUMNS` (comma-separated column names, or empty for none) to change this. Names longer than 150 characters are cut with `…`.
 
 **Duplicate names.** The API requires unique names within a menu (case-insensitive). If the same name occurs twice in one menu, e.g. "Tej" at breakfast and as a snack, the later one becomes `Tej (Tízórai)`.
 

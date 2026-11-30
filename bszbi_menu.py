@@ -16,6 +16,8 @@ Configuration (environment variables, or a `.env` file next to this script):
   KOLIKAJA_API_KEY       key with the menus:write scope            (required)
   BSZBI_PDF_URL          default https://bszbi.hu/wp-content/uploads/heti_etlap/hetietlap.pdf
   MENU_STATUS            published (default) or draft
+  COMBINE_COLUMNS        PDF columns sent as ONE meal each (comma-joined), default "Reggeli";
+                         empty = every dish separately
   PERIOD_MAP             PDF column -> API period, default
                          "Reggeli=breakfast,Tízórai=breakfast,Ebéd=lunch,Uzsonna=dinner,Vacsora=dinner"
 
@@ -161,7 +163,19 @@ def parse_cell(chars: list[dict]) -> list[dict]:
     return dishes
 
 
-def parse_pdf(data: bytes, period_map: dict[str, str]) -> tuple[list[dict], str]:
+def combine_dishes(dishes: list[dict]) -> list[dict]:
+    """Merge a column's dishes into ONE meal: names joined by ", ", allergens united."""
+    if len(dishes) < 2:
+        return dishes
+    name = ", ".join(d["name"] for d in dishes)
+    allergens: list[str] = []
+    for d in dishes:
+        allergens += [a for a in d["allergens"] if a not in allergens]
+    return [{"name": name, "allergens": allergens}]
+
+
+def parse_pdf(data: bytes, period_map: dict[str, str],
+              combine: frozenset[str] = frozenset()) -> tuple[list[dict], str]:
     """Return (menus in API format, human title of the PDF)."""
     days: dict[str, dict[str, list[dict]]] = defaultdict(dict)   # iso date -> column -> dishes
     title = ""
@@ -211,8 +225,11 @@ def parse_pdf(data: bytes, period_map: dict[str, str]) -> tuple[list[dict], str]
                 continue
             meals = menus.setdefault((iso, period), [])
             seen = {m["name"].casefold() for m in meals}
-            for dish in days[iso][col]:
-                name = dish["name"][:LIMITS["name"]]
+            dishes = combine_dishes(days[iso][col]) if col in combine else days[iso][col]
+            for dish in dishes:
+                name = dish["name"]
+                if len(name) > LIMITS["name"]:
+                    name = name[:LIMITS["name"] - 1].rstrip(", ") + "…"
                 if name.casefold() in seen:                 # names must be unique within a menu
                     name = f"{name} ({col})"[:LIMITS["name"]]
                 seen.add(name.casefold())
@@ -322,7 +339,8 @@ def main() -> int:
     period_map = parse_period_map(env("PERIOD_MAP", DEFAULT_PERIOD_MAP))
 
     log(f"Reading {source}")
-    menus, title = parse_pdf(fetch_pdf(source), period_map)
+    combine = frozenset(c.strip() for c in env("COMBINE_COLUMNS", "Reggeli").split(",") if c.strip())
+    menus, title = parse_pdf(fetch_pdf(source), period_map, combine)
     if not menus:
         log("No menus found in the PDF (layout changed?). Nothing sent.")
         return 2
