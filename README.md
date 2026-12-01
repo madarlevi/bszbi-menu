@@ -47,6 +47,7 @@ Copy `.env.example` to `.env` (next to `bszbi_menu.py`) and fill it in. Real env
 | `KOLIKAJA_API_KEY` | yes | | `kk_…` key with `menus:write`. Keep it secret; `.env` is git-ignored. |
 | `BSZBI_PDF_URL` | no | the school's URL | PDF to read |
 | `MENU_STATUS` | no | `published` | `draft` makes the menus visible to moderators/admins only (good for a first test) |
+| `COMBINE` | no | `false` | Master switch. `true` = combine the `COMBINE_COLUMNS`; `false` = nothing is combined and `COMBINE_COLUMNS` is not even read |
 | `COMBINE_COLUMNS` | no | `Reggeli` | PDF columns sent as **one** meal each (dishes joined with `, `, allergens united). Empty = every dish separate |
 | `PERIOD_MAP` | no | see below | Which API meal period each PDF column goes to |
 
@@ -126,7 +127,7 @@ Because the PDF column is stored as the meal category, snacks remain distinguish
 
 A dish with no numbers is sent as `allergens: []` ("declared free of the 14 groups"), because the kitchen's PDF lists allergens wherever they apply. An unknown number aborts the run instead of guessing.
 
-**Combined columns.** By default the breakfast column is sent as a single meal, e.g. `Szalámi csemege, Zsemle, Uborka, Minimargarin, Tej`, with the union of the allergens, so it can be rated and sold as one item instead of five. Set `COMBINE_COLUMNS` (comma-separated column names, or empty for none) to change this. Names longer than 150 characters are cut with `…`.
+**Combined columns.** Off by default (`COMBINE=false`): every dish is its own meal. With `COMBINE=true` the columns listed in `COMBINE_COLUMNS` (default `Reggeli`) are each sent as a single meal, e.g. `Szalámi csemege, Zsemle, Uborka, Minimargarin, Tej`, with the union of the allergens, so it can be rated and sold as one item instead of five. With `COMBINE=false`, `COMBINE_COLUMNS` is not read at all. Names longer than 150 characters are cut with `…`.
 
 **Duplicate names.** The API requires unique names within a menu (case-insensitive). If the same name occurs twice in one menu, e.g. "Tej" at breakfast and as a snack, the later one becomes `Tej (Tízórai)`.
 

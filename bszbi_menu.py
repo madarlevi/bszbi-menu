@@ -16,6 +16,7 @@ Configuration (environment variables, or a `.env` file next to this script):
   KOLIKAJA_API_KEY       key with the menus:write scope            (required)
   BSZBI_PDF_URL          default https://bszbi.hu/wp-content/uploads/heti_etlap/hetietlap.pdf
   MENU_STATUS            published (default) or draft
+  COMBINE                true/false master switch (default false); false = COMBINE_COLUMNS is ignored
   COMBINE_COLUMNS        PDF columns sent as ONE meal each (comma-joined), default "Reggeli";
                          empty = every dish separately
   PERIOD_MAP             PDF column -> API period, default
@@ -339,7 +340,10 @@ def main() -> int:
     period_map = parse_period_map(env("PERIOD_MAP", DEFAULT_PERIOD_MAP))
 
     log(f"Reading {source}")
-    combine = frozenset(c.strip() for c in env("COMBINE_COLUMNS", "Reggeli").split(",") if c.strip())
+    combine_on = env("COMBINE", "false").strip().lower() in ("1", "true", "yes", "on", "igen")
+    # When COMBINE is off, COMBINE_COLUMNS is not even read.
+    combine = (frozenset(c.strip() for c in env("COMBINE_COLUMNS", "Reggeli").split(",") if c.strip())
+               if combine_on else frozenset())
     menus, title = parse_pdf(fetch_pdf(source), period_map, combine)
     if not menus:
         log("No menus found in the PDF (layout changed?). Nothing sent.")
